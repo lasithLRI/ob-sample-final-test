@@ -1,0 +1,61 @@
+name: Build and Deploy Static TPP Application
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'use-case-demos/static-tpp-application/**'
+  workflow_dispatch:
+
+env:
+  PROJECT_DIR: use-case-demos/static-tpp-application
+  RUBY_REPO_DIR: ruby-repo
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./use-case-demos/static-tpp-application
+    steps:
+      - name: Checkout React Repo
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Vite React app
+        run: pnpm vite build
+
+      - name: Clone Ruby repo
+        working-directory: ./
+        run: |
+          git clone https://x-access-token:${{ secrets.RUBY_REPO_TOKEN }}@github.com/${{ vars.RUBY_REPO_OWNER }}/${{ vars.RUBY_REPO_NAME }}.git ${{ env.RUBY_REPO_DIR }}
+
+      - name: Copy build output
+        working-directory: ./
+        run: |
+          mkdir -p ${RUBY_REPO_DIR}/demos/usecases
+          rm -rf ${RUBY_REPO_DIR}/demos/usecases/*
+          cp -r ${PROJECT_DIR}/dist/* ${RUBY_REPO_DIR}/demos/usecases/
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+          RUBY_REPO_DIR: ${{ env.RUBY_REPO_DIR }}
+
+      - name: Commit and push
+        working-directory: ./${{ env.RUBY_REPO_DIR }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add demos/usecases
+          if git diff-index --quiet HEAD --; then
+            echo "No changes to commit"
+          else
+            git commit -m "chore: deploy static TPP application from ${{ github.sha }}"
+            git push
+          fi
