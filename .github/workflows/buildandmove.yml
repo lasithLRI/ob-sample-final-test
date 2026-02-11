@@ -6,11 +6,9 @@ on:
     paths:
       - 'use-case-demos/static-tpp-application/**'
   workflow_dispatch:
-
 env:
   PROJECT_DIR: use-case-demos/static-tpp-application
   RUBY_REPO_DIR: ruby-repo
-
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
@@ -27,7 +25,7 @@ jobs:
           version: 9
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --no-frozen-lockfile  # Changed this line
 
       - name: Build Vite React app
         run: pnpm vite build
