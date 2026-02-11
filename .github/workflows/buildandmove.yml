@@ -2,7 +2,7 @@ name: Build and Deploy Static TPP Application
 on:
   push:
     branches:
-      - main
+      - master
     paths:
       - 'use-case-demos/static-tpp-application/**'
   workflow_dispatch:
