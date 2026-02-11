@@ -2,7 +2,7 @@ name: Build and Deploy Static TPP Application
 on:
   push:
     branches:
-      - master
+      - main
     paths:
       - 'use-case-demos/static-tpp-application/**'
   workflow_dispatch:
@@ -25,7 +25,7 @@ jobs:
           version: 9
 
       - name: Install dependencies
-        run: pnpm install --no-frozen-lockfile  # Changed this line
+        run: pnpm install
 
       - name: Build Vite React app
         run: pnpm vite build
