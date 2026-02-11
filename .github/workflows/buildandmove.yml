@@ -1,52 +1,70 @@
 name: Build and Deploy Static TPP Application
+
 on:
   push:
     branches:
       - main
     paths:
       - 'use-case-demos/static-tpp-application/**'
+      - '.github/workflows/**'
   workflow_dispatch:
+
 env:
   PROJECT_DIR: use-case-demos/static-tpp-application
   RUBY_REPO_DIR: ruby-repo
+
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+
     defaults:
       run:
-        working-directory: ./use-case-demos/static-tpp-application
+        working-directory: use-case-demos/static-tpp-application
+
     steps:
+      # 1️⃣ Checkout frontend repo
       - name: Checkout React Repo
         uses: actions/checkout@v4
 
+      # 2️⃣ Setup pnpm
       - name: Setup pnpm
         uses: pnpm/action-setup@v3
         with:
           version: 9
 
+      # 3️⃣ Setup Node.js + pnpm cache
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: 'pnpm'
+          cache-dependency-path: use-case-demos/static-tpp-application/pnpm-lock.yaml
+
+      # 4️⃣ Install dependencies (CI-safe)
       - name: Install dependencies
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
+      # 5️⃣ Build Vite React app
       - name: Build Vite React app
-        run: pnpm vite build
+        run: pnpm run build
 
+      # 6️⃣ Clone Ruby repo
       - name: Clone Ruby repo
-        working-directory: ./
+        working-directory: .
         run: |
           git clone https://x-access-token:${{ secrets.RUBY_REPO_TOKEN }}@github.com/${{ vars.RUBY_REPO_OWNER }}/${{ vars.RUBY_REPO_NAME }}.git ${{ env.RUBY_REPO_DIR }}
 
+      # 7️⃣ Copy build output
       - name: Copy build output
-        working-directory: ./
+        working-directory: .
         run: |
           mkdir -p ${RUBY_REPO_DIR}/demos/usecases
           rm -rf ${RUBY_REPO_DIR}/demos/usecases/*
           cp -r ${PROJECT_DIR}/dist/* ${RUBY_REPO_DIR}/demos/usecases/
-        env:
-          PROJECT_DIR: ${{ env.PROJECT_DIR }}
-          RUBY_REPO_DIR: ${{ env.RUBY_REPO_DIR }}
 
+      # 8️⃣ Commit & push if changed
       - name: Commit and push
-        working-directory: ./${{ env.RUBY_REPO_DIR }}
+        working-directory: ${{ env.RUBY_REPO_DIR }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
